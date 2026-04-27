@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Book Explorer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1020;
+      color: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #22263a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f1426;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.05em;
+    }
+    header span {
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 1px;
+      background: #22263a;
+      min-height: 0;
+    }
+    section {
+      background: #050816;
+      padding: 1rem 1.25rem;
+      overflow: auto;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a5b4fc;
+    }
+    .search-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid #272b3f;
+      background: #020617;
+      color: #e5e7eb;
+      outline: none;
+    }
+    .search-bar button {
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      border: none;
+      background: #4f46e5;
+      color: white;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .search-bar button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .book-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+    }
+    .book-item {
+      padding: 0.6rem 0.7rem;
+      border-radius: 0.5rem;
+      background: #020617;
+      border: 1px solid #111827;
+      cursor: pointer;
+      transition: border 0.15s, background 0.15s;
+    }
+    .book-item:hover {
+      border-color: #4f46e5;
+      background: #030712;
+    }
+    .book-item-title {
+      font-weight: 600;
+    }
+    .book-item-meta {
+      font-size: 0.75rem;
+      opacity: 0.7;
+      margin-top: 0.15rem;
+    }
+    .chat-window {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .msg {
+      max-width: 90%;
+      padding: 0.5rem 0.7rem;
+      border-radius: 0.6rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #4f46e5;
+      color: white;
+      border-bottom-right-radius: 0.1rem;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: #020617;
+      border: 1px solid #111827;
+      border-bottom-left-radius: 0.1rem;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .chat-input-row textarea {
+      flex: 1;
+      resize: none;
+      min-height: 2.4rem;
+      max-height: 5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #272b3f;
+      background: #020617;
+      color: #e5e7eb;
+      outline: none;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+    .chat-input-row button {
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      border: none;
+      background: #22c55e;
+      color: #022c22;
+      font-size: 0.85rem;
+      cursor: pointer;
+      align-self: flex-end;
+      white-space: nowrap;
+    }
+    .chat-input-row button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    footer {
+      padding: 0.5rem 1.5rem 0.8rem;
+      font-size: 0.75rem;
+      opacity: 0.6;
+      border-top: 1px solid #111827;
+      background: #020617;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AI Book Explorer</h1>
+      <span>Groq + Open Library</span>
+    </div>
+    <span id="current-book-label">No book selected</span>
+  </header>
+
+  <main>
+    <!-- LEFT: Open Library search -->
+    <section>
+      <h2>Browse books</h2>
+      <div class="search-bar">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search by title, author, or subject..."
+        />
+        <button id="search-btn">Search</button>
+      </div>
+      <div id="book-list" class="book-list">
+        <!-- Results injected here -->
+      </div>
+    </section>
+
+    <!-- RIGHT: Groq AI chat -->
+    <section>
+      <h2>Ask about a book</h2>
+      <div class="chat-window">
+        <div id="chat-log" class="chat-log">
+          <div class="msg ai">
+            Pick a book on the left, then ask me for summaries, themes, or similar reads.
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <textarea
+            id="chat-input"
+            placeholder="Ask something like: 'Summarise this book in 3 bullet points.'"
+          ></textarea>
+          <button id="chat-send">Send</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Data: Open Library API</span>
+    <span>LLM: Groq API (configure your key in code)</span>
+  </footer>
+
+  <script>
+    // --- CONFIG ---
+    const GROQ_API_KEY = "YOUR_GROQ_API_KEY_HERE"; // replace
+    const GROQ_MODEL = "llama-3.1-70b-versatile";  // or any supported model
+
+    // --- STATE ---
+    let selectedBook = null;
+    let isSearching = false;
+    let isChatting = false;
+
+    const searchInput = document.getElementById("search-input");
+    const searchBtn = document.getElementById("search-btn");
+    const bookListEl = document.getElementById("book-list");
+    const currentBookLabel = document.getElementById("current-book-label");
+
+    const chatLogEl = document.getElementById("chat-log");
+    const chatInput = document.getElementById("chat-input");
+    const chatSendBtn = document.getElementById("chat-send");
+
+    // --- Helpers ---
+    function setSearching(v) {
+      isSearching = v;
+      searchBtn.disabled = v;
+      searchBtn.textContent = v ? "Searching..." : "Search";
+    }
+
+    function setChatting(v) {
+      isChatting = v;
+      chatSendBtn.disabled = v;
+      chatSendBtn.textContent = v ? "Thinking..." : "Send";
+    }
+
+    function renderBooks(docs) {
+      bookListEl.innerHTML = "";
+      if (!docs || docs.length === 0) {
+        bookListEl.innerHTML = "<div style='opacity:0.7;font-size:0.8rem;'>No results.</div>";
+        return;
+      }
+      docs.slice(0, 25).forEach(doc => {
+        const el = document.createElement("div");
+        el.className = "book-item";
+        el.innerHTML = `
+          <div class="book-item-title">${doc.title ?? "Untitled"}</div>
+          <div class="book-item-meta">
+            ${doc.author_name ? doc.author_name.join(", ") : "Unknown author"}
+            ${doc.first_publish_year ? " • " + doc.first_publish_year : ""}
+          </div>
+        `;
+        el.addEventListener("click", () => {
+          selectedBook = {
+            title: doc.title,
+            authors: doc.author_name || [],
+            year: doc.first_publish_year,
+            subjects: doc.subject || [],
+            key: doc.key
+          };
+          currentBookLabel.textContent = selectedBook.title || "Book selected";
+          addAIMessage(
+            `You selected: "${selectedBook.title}". Ask me anything about it—summary, themes, similar books, or reading level.`
+          );
+        });
+        bookListEl.appendChild(el);
+      });
+    }
+
+    function addUserMessage(text) {
+      const el = document.createElement("div");
+      el.className = "msg user";
+      el.textContent = text;
+      chatLogEl.appendChild(el);
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    }
+
+    function addAIMessage(text) {
+      const el = document.createElement("div");
+      el.className = "msg ai";
+      el.textContent = text;
+      chatLogEl.appendChild(el);
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    }
+
+    // --- Open Library search ---
+    async function searchBooks(query) {
+      if (!query.trim()) return;
+      setSearching(true);
+      try {
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=25`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Search failed");
+        const data = await res.json();
+        renderBooks(data.docs || []);
+      } catch (err) {
+        console.error(err);
+        bookListEl.innerHTML =
+          "<div style='color:#f97373;font-size:0.8rem;'>Error searching books.</div>";
+      } finally {
+        setSearching(false);
+      }
+    }
+
+    // --- Groq chat ---
+    async function askGroq(prompt) {
+      if (!prompt.trim()) return;
+      if (!GROQ_API_KEY || GROQ_API_KEY === "YOUR_GROQ_API_KEY_HERE") {
+        addAIMessage("Groq API key not configured. Please set GROQ_API_KEY in the code.");
+        return;
+      }
+
+      const context = selectedBook
+        ? `You are an AI book guide. The user is asking about this book:\n` +
+          `Title: ${selectedBook.title}\n` +
+          `Authors: ${selectedBook.authors.join(", ") || "Unknown"}\n` +
+          `Year: ${selectedBook.year || "Unknown"}\n` +
+          `Subjects: ${selectedBook.subjects.slice(0, 10).join(", ")}\n\n` +
+          `Answer concisely, in clear paragraphs or bullet points.`
+        : `You are an AI book guide. The user has not selected a specific book, but is asking about books or reading.`;
+
+      setChatting(true);
+      addUserMessage(prompt);
+
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: GROQ_MODEL,
+            messages: [
+              { role: "system", content: context },
+              { role: "user", content: prompt }
+            ],
+            temperature: 0.6
+          })
+        });
+
+        if (!res.ok) {
+          throw new Error("Groq request failed");
+        }
+
+        const data = await res.json();
+        const reply = data.choices?.[0]?.message?.content?.trim() || "No response.";
+        addAIMessage(reply);
+      } catch (err) {
+        console.error(err);
+        addAIMessage("There was an error talking to Groq.");
+      } finally {
+        setChatting(false);
+      }
+    }
+
+    // --- Events ---
+    searchBtn.addEventListener("click", () => {
+      searchBooks(searchInput.value);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        searchBooks(searchInput.value);
+      }
+    });
+
+    chatSendBtn.addEventListener("click", () => {
+      const text = chatInput.value;
+      chatInput.value = "";
+      askGroq(text);
+    });
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const text = chatInput.value;
+        chatInput.value = "";
+        askGroq(text);
+      }
+    });
+  </script>
+</body>
+</html>
